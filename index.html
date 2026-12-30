@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>💳 Gerenciador de Faturas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,#1e2740 0%,#0b0e14 55%) fixed;
+    color:#e8ecf3;min-height:100vh;padding:24px 16px 60px;
+  }
+  .wrap{max-width:1200px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:1.45rem;font-weight:700;letter-spacing:-.5px}
+  h1 small{display:block;font-size:.7rem;font-weight:400;color:#8b98b0;margin-top:2px}
+  .top-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .btn{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;padding:10px 16px;
+       border-radius:10px;font-size:.85rem;font-weight:600;cursor:pointer;transition:.18s;font-family:inherit}
+  .btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.ghost{background:rgba(255,255,255,.06);border:1px solid #2a3346;color:#c8d2e4}
+  .btn.ghost:hover{background:rgba(255,255,255,.13)}
+  .btn.danger{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.4);color:#fca5a5}
+  .btn.danger:hover{background:rgba(239,68,68,.25)}
+  .btn.sm{padding:6px 10px;font-size:.74rem;border-radius:8px}
+
+  .resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+  .res-item{background:#141924;border:1px solid #242c3d;border-radius:14px;padding:13px 15px}
+  .res-item span{display:block;font-size:.66rem;color:#8b98b0;text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
+  .res-item b{font-size:1.1rem;font-weight:700}
+  .res-item b.ok{color:#22c55e}
+  .res-item b.bad{color:#ef4444}
+  .res-item b.acc{color:#a78bfa}
+  .res-item b.paid{color:#38bdf8}
+  .res-item b.warn{color:#f59e0b}
+
+  .sort-hint{
+    display:flex;align-items:center;gap:6px;font-size:.7rem;color:#6b7a94;
+    justify-content:center;text-align:center;margin-top:28px;padding-top:16px;border-top:1px solid #232b3c;
+  }
+  .sort-hint b{color:#a9b6cd;font-weight:600}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+  .card{
+    background:linear-gradient(160deg,#1b2130,#141924);
+    border:1px solid #242c3d;border-radius:16px;padding:16px 16px 12px;
+    position:relative;overflow:hidden;transition:.2s;
+  }
+  .card:hover{border-color:#3a4560;transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  .card::before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--cor)}
+  .card.pago{border-color:rgba(34,197,94,.4);opacity:.85}
+
+  .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .card-head h3{font-size:.95rem;font-weight:700;display:flex;align-items:center;gap:6px;line-height:1.2;flex-wrap:wrap}
+  .head-limit{font-size:.78rem;font-weight:600;color:#a78bfa;background:rgba(139,92,246,.12);
+              border:1px solid rgba(139,92,246,.28);padding:2px 8px;border-radius:7px;white-space:nowrap}
+  .status{
+    border-radius:20px;padding:5px 10px;font-size:.72rem;font-weight:700;cursor:pointer;
+    border:1px solid transparent;font-family:inherit;white-space:nowrap;transition:.18s;
+  }
+  .status.pago{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.5);color:#4ade80}
+  .status.pendente{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.45);color:#f87171}
+  .status:hover{filter:brightness(1.2);transform:scale(1.04)}
+
+  .fatura-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .label{font-size:.7rem;color:#8b98b0;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+
+  .input-wrap{display:flex;align-items:center;gap:4px;background:#0f1420;border:1px solid #2a3346;
+              border-radius:9px;padding:3px 9px;transition:.15s}
+  .input-wrap:focus-within{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+  .input-wrap span{color:#6b7a94;font-size:.78rem;font-weight:600}
+  .fatura-input,.gasto-input{background:transparent;border:none;color:#e8ecf3;font-weight:700;
+                             text-align:right;outline:none;font-family:inherit;padding:2px 0}
+  .fatura-input{font-size:1.05rem;width:130px}
+  .gasto-input{font-size:.9rem;width:110px;color:#fca5a5}
+
+  .bar{height:5px;background:#0f1420;border-radius:99px;overflow:hidden;margin:10px 0}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .35s ease, background .35s ease}
+
+  .dates{font-size:.76rem;color:#a9b6cd;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .dates b{color:#e8ecf3}
+  .dates small{color:#7c8aa5;font-size:.68rem}
+  .dates .urgent{color:#f87171 !important;font-weight:700}
+
+  .gasto-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+             background:#0f1420;border-radius:10px;padding:8px 11px;margin-bottom:4px;flex-wrap:wrap}
+  .gasto-field{display:flex;align-items:center;gap:6px}
+  .disponivel-field{display:flex;align-items:baseline;gap:5px;font-size:.8rem;color:#8b98b0}
+  .disponivel-val{font-size:.9rem;font-weight:700;color:#4ade80}
+  .disponivel-val.neg{color:#ef4444}
+
+  .historico{margin-top:10px;padding-top:9px;border-top:1px solid #232b3c}
+  .hist-title{font-size:.64rem;color:#8b98b0;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:5px}
+  .hist-list{display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto}
+  .hist-list::-webkit-scrollbar{width:5px}
+  .hist-list::-webkit-scrollbar-thumb{background:#2a3346;border-radius:9px}
+  .hist-item{display:flex;align-items:center;gap:8px;background:#0f1420;border-radius:7px;padding:5px 8px;font-size:.72rem}
+  .hist-item .h-data{color:#8b98b0;flex:1}
+  .hist-item .h-val{color:#4ade80;font-weight:700}
+  .hist-item .x{background:none;border:none;color:#5b6a83;cursor:pointer;font-size:.72rem;padding:2px 5px;border-radius:5px}
+  .hist-item .x:hover{color:#ef4444;background:rgba(239,68,68,.12)}
+
+  .actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;margin-top:10px;border-top:1px solid #232b3c}
+
+  .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:#6b7a94;
+         border:1px dashed #2a3346;border-radius:16px}
+  .empty h3{font-size:1.1rem;color:#a9b6cd;margin-bottom:8px}
+
+  /* ========== MODAL MODERNO ========== */
+  .overlay{
+    position:fixed;inset:0;background:rgba(5,8,14,.8);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:100;
+    animation:fadeIn .18s ease;
+  }
+  .overlay.open{display:flex}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .modal{
+    background:linear-gradient(170deg,#1c2232 0%,#141924 100%);
+    border:1px solid #2a3346;border-radius:22px;
+    width:100%;max-width:440px;max-height:92vh;
+    display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04) inset;
+    animation:pop .24s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes pop{
+    from{opacity:0;transform:scale(.94) translateY(14px)}
+    to{opacity:1;transform:scale(1) translateY(0)}
+  }
+
+  .modal-head{
+    display:flex;align-items:center;gap:12px;
+    padding:20px 22px 16px;border-bottom:1px solid #232b3c;
+    background:linear-gradient(180deg,rgba(99,102,241,.08),transparent);
+    position:relative;
+  }
+  .modal-icon{
+    width:44px;height:44px;border-radius:13px;flex-shrink:0;
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.35rem;box-shadow:0 8px 20px rgba(99,102,241,.45);
+  }
+  .modal-titles{flex:1;min-width:0}
+  .modal-titles h2{font-size:1.05rem;font-weight:700;letter-spacing:-.2px;margin-bottom:2px}
+  .modal-titles p{font-size:.72rem;color:#8b98b0}
+
+  .modal-close{
+    background:rgba(255,255,255,.05);border:1px solid #2a3346;color:#8b98b0;
+    width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:.85rem;
+    display:flex;align-items:center;justify-content:center;transition:.15s;flex-shrink:0;
+    font-family:inherit;
+  }
+  .modal-close:hover{background:rgba(239,68,68,.15);color:#f87171;border-color:rgba(239,68,68,.4)}
+
+  .modal form{
+    padding:18px 22px 20px;overflow-y:auto;
+  }
+  .modal form::-webkit-scrollbar{width:6px}
+  .modal form::-webkit-scrollbar-thumb{background:#2a3346;border-radius:9px}
+
+  .field{display:block;margin-bottom:14px}
+  .field-label{
+    display:block;font-size:.66rem;color:#8b98b0;text-transform:uppercase;
+    letter-spacing:.6px;font-weight:700;margin-bottom:6px;
+  }
+  .field-hint{display:block;font-size:.64rem;color:#6b7a94;margin-top:5px}
+
+  .modal input,
+  .modal select{
+    width:100%;background:#0f1420;border:1px solid #2a3346;color:#e8ecf3;
+    padding:11px 13px;border-radius:11px;font-size:.9rem;font-family:inherit;outline:none;
+    transition:.15s;
+  }
+  .modal input:focus,
+  .modal select:focus{
+    border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15);
+  }
+  .modal input[type=color]{
+    padding:3px;height:44px;cursor:pointer;border-radius:11px;
+  }
+  .modal input::placeholder{color:#5b6a83}
+
+  /* input de dinheiro com prefixo R$ */
+  .money-wrap{
+    display:flex;align-items:center;gap:6px;
+    background:#0f1420;border:1px solid #2a3346;border-radius:11px;padding:0 13px;
+    transition:.15s;
+  }
+  .money-wrap:focus-within{
+    border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15);
+  }
+  .money-wrap span{color:#6b7a94;font-size:.85rem;font-weight:600;flex-shrink:0}
+  .money-wrap input{
+    border:none !important;background:transparent !important;
+    padding:11px 0 !important;margin:0 !important;flex:1;
+    box-shadow:none !important;border-radius:0 !important;
+  }
+  .money-wrap input:focus{border:none !important;box-shadow:none !important}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  .modal-actions{
+    display:flex;justify-content:flex-end;gap:10px;
+    margin-top:8px;padding-top:16px;border-top:1px solid #232b3c;
+  }
+  .modal-actions .btn{padding:11px 18px;font-size:.85rem}
+
+  .toasts{position:fixed;top:16px;right:16px;left:auto;bottom:auto;margin:0;border:0;padding:4px;background:transparent;overflow:visible;width:min(340px,calc(100vw - 32px))}
+  .toast{display:flex;gap:10px;align-items:flex-start;background:#1c2232;color:#e8ecf3;border:1px solid #2a3346;border-left:4px solid var(--t);
+         border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:.82rem;line-height:1.4;box-shadow:0 14px 34px rgba(0,0,0,.5);animation:entra .25s ease}
+  @keyframes entra{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+  .confirma{margin:auto;width:min(380px,calc(100vw - 32px));background:#1c2232;color:#e8ecf3;border:1px solid #2a3346;border-radius:20px;padding:22px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+  .confirma::backdrop{background:rgba(5,8,14,.8);backdrop-filter:blur(6px)}
+  .confirma[open]{animation:pop .24s ease}
+  .confirma h2{font-size:1.05rem;margin:8px 0}
+  .confirma p{font-size:.82rem;color:#a9b6cd;line-height:1.5;margin-bottom:18px}
+  .confirma form{display:flex;gap:10px;justify-content:center}
+  @media (max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>💳 Gerenciador de Faturas
+      <small>Fatura do mês + Gasto total (inclui a fatura) · marque como pago e a fatura volta ao limite</small>
+    </h1>
+    <div class="top-actions">
+      <button class="btn ghost" onclick="openCardModal()">＋ Novo cartão</button>
+      <button class="btn ghost" onclick="salvarBackup()">💾 Backup JSON</button>
+      <button class="btn ghost" onclick="arqBackup.click()">♻️ Restaurar JSON</button>
+      <input type="file" id="arqBackup" accept=".json,application/json,text/plain" hidden onchange="restaurarBackup(this)">
+      <button class="btn" onclick="gerarPDF()">📄 Relatório PDF</button>
+    </div>
+  </header>
+
+  <section class="resumo" id="resumo"></section>
+  <section class="grid" id="grid"></section>
+  <footer class="sort-hint" id="sortHint"></footer>
+</div>
+
+<!-- MODAL CARTÃO (moderno) -->
+<div class="overlay" id="overlayCard">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-icon">🏦</div>
+      <div class="modal-titles">
+        <h2 id="cardModalTitle">Novo cartão</h2>
+        <p id="cardModalSub">Cadastre um cartão de crédito</p>
+      </div>
+      <button class="modal-close" type="button" data-close title="Fechar">✕</button>
+    </div>
+    <form id="formCard">
+      <div class="field">
+        <label class="field-label" for="fBanco">Banco / Nome do cartão</label>
+        <input id="fBanco" required placeholder="Ex.: Banco Inter" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="fLimite">Limite total</label>
+        <div class="money-wrap">
+          <span>R$</span>
+          <input id="fLimite" type="text" inputmode="decimal" required placeholder="5.590,00">
+        </div>
+        <small class="field-hint">Digite só os números — os pontos e a vírgula aparecem sozinhos</small>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label class="field-label" for="fCor">Cor do cartão</label>
+          <input id="fCor" type="color" value="#f97316">
+        </div>
+        <div class="field">
+          <label class="field-label" for="fFech">Dia do fechamento</label>
+          <input id="fFech" type="number" min="1" max="31" required value="9">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="fVenc">Dia do vencimento</label>
+        <input id="fVenc" type="number" min="1" max="31" required value="15">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn">💾 Salvar cartão</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" popover="manual" aria-live="polite"></div>
+<dialog class="confirma" id="confirma">
+  <div style="font-size:2rem">⚠️</div>
+  <h2 id="confTitulo"></h2>
+  <p id="confTexto"></p>
+  <form method="dialog">
+    <button class="btn ghost" value="nao" autofocus>Cancelar</button>
+    <button class="btn danger" value="sim" id="confOk"></button>
+  </form>
+</dialog>
+
+<script>
+/* ===================== NOTIFICAÇÕES ===================== */
+const TIPOS = { ok:['✅','#22c55e'], info:['ℹ️','#6366f1'], aviso:['⏰','#f59e0b'], erro:['⛔','#ef4444'] };
+function notificar(msg, tipo = 'ok'){
+  const box = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.setProperty('--t', TIPOS[tipo][1]);
+  t.textContent = TIPOS[tipo][0] + '  ' + msg;
+  box.appendChild(t);
+  if(box.showPopover && !box.matches(':popover-open')) box.showPopover();
+  setTimeout(() => {
+    t.remove();
+    if(!box.children.length && box.hidePopover && box.matches(':popover-open')) box.hidePopover();
+  }, 4500);
+}
+function confirmar(titulo, texto, botao){
+  const d = document.getElementById('confirma');
+  document.getElementById('confTitulo').textContent = titulo;
+  document.getElementById('confTexto').textContent = texto;
+  document.getElementById('confOk').textContent = botao;
+  d.returnValue = 'nao';
+  d.showModal();
+  return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'sim'), { once:true }));
+}
+
+/* ===================== ESTADO ===================== */
+const KEY = 'gerenciador_faturas_v4';
+let state = { cards: [] };
+let editingCardId = null;
+
+/* ===================== HELPERS ===================== */
+function money(v){
+  v = Number(v) || 0;
+  const s = Math.abs(v).toFixed(2).split('.');
+  const int = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (v < 0 ? '-' : '') + 'R$ ' + int + ',' + s[1];
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function diasNoMes(a, m){ return new Date(a, m + 1, 0).getDate(); }
+const corValida = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#f97316';
+
+/* ---------- Máscara de moeda (pt-BR) ---------- */
+function fmtBRL(num){
+  num = Number(num) || 0;
+  return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function parseBRL(str){
+  if(str == null) return 0;
+  let s = String(str).replace(/[^\d.,]/g, '');
+  if(s.includes(',')){
+    const [intPart, decPart = ''] = s.split(',');
+    const intDigits = intPart.replace(/\D/g, '');
+    const decDigits = decPart.replace(/\D/g, '').padEnd(2, '0').slice(0, 2);
+    return parseFloat((intDigits || '0') + '.' + decDigits) || 0;
+  }
+  const digits = s.replace(/\D/g, '');
+  return parseInt(digits, 10) || 0;
+}
+function aplicarMascara(input){
+  let raw = input.value.replace(/[^\d.,]/g, '');
+  raw = raw.replace(/\./g, '');
+  const ci = raw.indexOf(',');
+  if(ci !== -1) raw = raw.slice(0, ci + 1) + raw.slice(ci + 1).replace(/,/g, '');
+  if(raw.includes(',')){
+    const [intPart, decPart = ''] = raw.split(',');
+    const intClean = intPart.replace(/\D/g, '');
+    const decClean = decPart.replace(/\D/g, '').slice(0, 2);
+    input.value = (intClean ? parseInt(intClean, 10).toLocaleString('pt-BR') : '0') + ',' + decClean;
+  } else {
+    const digits = raw.replace(/\D/g, '');
+    input.value = digits ? parseInt(digits, 10).toLocaleString('pt-BR') : '';
+  }
+}
+
+function proximaData(dia){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const d = Math.max(1, Math.min(31, parseInt(dia) || 1));
+  let a = hoje.getFullYear(), m = hoje.getMonth();
+  let alvo = new Date(a, m, Math.min(d, diasNoMes(a, m)));
+  if(alvo < hoje){ m++; if(m > 11){ m = 0; a++; } alvo = new Date(a, m, Math.min(d, diasNoMes(a, m))); }
+  return alvo.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+}
+function diasAteDia(dia){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const d = Math.max(1, Math.min(31, parseInt(dia) || 1));
+  let a = hoje.getFullYear(), m = hoje.getMonth();
+  let alvo = new Date(a, m, Math.min(d, diasNoMes(a, m)));
+  if(alvo < hoje){ m++; if(m > 11){ m = 0; a++; } alvo = new Date(a, m, Math.min(d, diasNoMes(a, m))); }
+  return Math.ceil((alvo - hoje) / 86400000);
+}
+
+/* ---------- Ciclo da fatura: fechamento e vencimento da MESMA fatura ---------- */
+function ciclo(c){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const noMes = (m, dia) => {
+    const a = Math.floor(m / 12), mm = m % 12;
+    return new Date(a, mm, Math.min(Math.max(1, dia), diasNoMes(a, mm)));
+  };
+  let m = hoje.getFullYear() * 12 + hoje.getMonth();
+  if(noMes(m, c.vencimento) < hoje) m++;
+  if(c.pagoMes && m <= c.pagoMes) m = c.pagoMes + 1;   // já paga: mostra a próxima
+  const venc = noMes(m, c.vencimento);
+  let fech = noMes(m, c.fechamento);
+  if(fech >= venc) fech = noMes(m - 1, c.fechamento);
+  const txt = d => d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+  const dias = d => Math.round((d - hoje) / 86400000);
+  return { mes:m, fech:txt(fech), venc:txt(venc), df:dias(fech), dv:dias(venc) };
+}
+
+/* ===================== PERSISTÊNCIA ===================== */
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      state = JSON.parse(raw);
+      state.cards = (state.cards || []).map(c => ({
+        id: c.id || uid(),
+        banco: c.banco || 'Cartão',
+        limite: Number(c.limite) || 0,
+        valor: Number(c.valor) || 0,
+        gasto: Number(c.gasto) || 0,
+        fechamento: Number(c.fechamento) || 1,
+        vencimento: Number(c.vencimento) || 10,
+        cor: corValida(c.cor),
+        pago: !!c.pago,
+        auto: c.auto || null,
+        pagoMes: c.pagoMes || (c.pago ? ciclo(c).mes : null),
+        historico: Array.isArray(c.historico) ? c.historico : []
+      }));
+    }
+  }catch(e){ state = { cards: [] }; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ===================== RENDER ===================== */
+function render(){ renderResumo(); renderSortHint(); renderGrid(); }
+
+function renderResumo(){
+  const totLim   = state.cards.reduce((s,c) => s + c.limite, 0);
+  const totFat   = state.cards.reduce((s,c) => s + c.valor, 0);
+  const totGas   = state.cards.reduce((s,c) => s + c.gasto, 0);
+  const disp     = totLim - totGas;
+  const pend     = state.cards.filter(c => !c.pago && c.valor > 0).length;
+  const totPago  = state.cards.reduce((s,c) =>
+    s + (c.historico || []).reduce((sh, h) => sh + (Number(h.total) || 0), 0), 0);
+
+  document.getElementById('resumo').innerHTML = `
+    <div class="res-item"><span>Limite total</span><b class="acc">${money(totLim)}</b></div>
+    <div class="res-item"><span>Fatura do mês (total)</span><b class="bad">${money(totFat)}</b></div>
+    <div class="res-item"><span>Gasto total</span><b class="warn">${money(totGas)}</b></div>
+    <div class="res-item"><span>Disponível geral</span><b class="ok">${money(disp)}</b></div>
+    <div class="res-item"><span>Total pago</span><b class="paid">${money(totPago)}</b></div>
+    <div class="res-item"><span>Faturas pendentes</span><b class="${pend?'bad':'ok'}">${pend}/${state.cards.length} ${state.cards.length === 1 ? 'Cartão' : 'Cartões'}</b></div>`;
+}
+
+function renderSortHint(){
+  const el = document.getElementById('sortHint');
+  if(!state.cards.length){ el.innerHTML = ''; return; }
+  el.innerHTML = `<span>📅</span> <span>Ordenados por <b>vencimento mais próximo</b> — cartões pagos vão para o final</span>`;
+}
+
+/* 🔑 ORDENAÇÃO: vencimento mais próximo primeiro, pagos no final */
+function ordenarCartoes(){
+  return [...state.cards].sort((a, b) => {
+    // 1) Pagos sempre no final
+    if(a.pago !== b.pago) return a.pago ? 1 : -1;
+    // 2) Pendentes: vencimento mais próximo primeiro
+    const da = ciclo(a).dv;
+    const db = ciclo(b).dv;
+    if(da !== db) return da - db;
+    // 3) Empate: quem tem fatura > 0 vem primeiro, depois ordem alfabética
+    if((a.valor > 0) !== (b.valor > 0)) return b.valor > 0 ? 1 : -1;
+    return String(a.banco).localeCompare(String(b.banco));
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  if(!state.cards.length){
+    grid.innerHTML = `<div class="empty">
+      <h3>Nenhum cartão cadastrado</h3>
+      <p>Clique em <b>＋ Novo cartão</b> para começar. Depois digite a <b>Fatura do mês</b> e o <b>Gasto</b> total em cada cartão.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = ordenarCartoes().map(cardHTML).join('');
+}
+
+function cardHTML(c){
+  const fatura = Number(c.valor) || 0;
+  const gasto  = Number(c.gasto) || 0;
+  const disp   = c.limite - gasto;
+  const compro = gasto;
+  const pct    = c.limite > 0 ? Math.min(100, Math.max(0, (compro / c.limite) * 100)) : 0;
+  const cor    = pct > 90 ? '#ef4444' : pct > 70 ? '#f59e0b' : corValida(c.cor);
+  const cic = ciclo(c);
+  const dFech  = cic.df;
+  const dVenc  = cic.dv;
+  const urgFech = dFech >= 0 && dFech <= 3 ? 'urgent' : '';
+  const urgVenc = dVenc <= 3 ? 'urgent' : '';
+  const hist   = c.historico || [];
+
+  return `
+  <article class="card ${c.pago ? 'pago' : ''}" data-id="${c.id}" style="--cor:${corValida(c.cor)}">
+
+    <div class="card-head">
+      <h3>🏦 ${esc(c.banco)} <span class="head-limit">Limite: ${money(c.limite)}</span></h3>
+      <button class="status ${c.pago ? 'pago' : 'pendente'}" data-action="togglePago"
+              title="Clique para marcar como pago (a fatura vai pro histórico e volta ao limite)">
+        PG: ${c.pago ? '✅' : '❌'}
+      </button>
+    </div>
+
+    <div class="fatura-row">
+      <span class="label">💳 Fatura do mês</span>
+      <div class="input-wrap">
+        <span>R$</span>
+        <input class="fatura-input" type="text" inputmode="decimal"
+               value="${fmtBRL(fatura)}" placeholder="0,00">
+      </div>
+    </div>
+
+    <div class="dates">
+      🔒 ${dFech < 0 ? 'Fechou' : 'Fecha'} <b class="${urgFech}">${cic.fech}</b> <small class="${urgFech}">(${dFech < 0 ? 'há ' + -dFech : dFech}d)</small>
+      · 💰 Vence <b class="${urgVenc}">${cic.venc}</b> <small class="${urgVenc}">(${dVenc}d)</small>
+    </div>
+
+    <div class="bar"><i style="width:${pct}%;background:${cor}"></i></div>
+
+    <div class="gasto-row">
+      <div class="gasto-field">
+        <span class="label">Gasto:</span>
+        <div class="input-wrap">
+          <span>R$</span>
+          <input class="gasto-input" type="text" inputmode="decimal"
+                 value="${fmtBRL(gasto)}" placeholder="0,00">
+        </div>
+      </div>
+      <div class="disponivel-field">
+        <span>Disponível:</span>
+        <b class="disponivel-val ${disp < 0 ? 'neg' : ''}">${money(disp)}</b>
+      </div>
+    </div>
+
+    ${hist.length ? `
+      <div class="historico">
+        <div class="hist-title">🧾 Faturas pagas (${hist.length})</div>
+        <div class="hist-list">
+          ${hist.map((h, i) => `
+            <div class="hist-item">
+              <span class="h-data">${esc(h.data)}</span>
+              <b class="h-val">${money(h.total)}</b>
+              <button class="x" data-action="delHist" data-idx="${i}" title="Remover do histórico">✕</button>
+            </div>`).join('')}
+        </div>
+      </div>` : ''}
+
+    <div class="actions">
+      <button class="btn sm ghost" data-action="pdf">📄 PDF</button>
+      <button class="btn sm ghost" data-action="editar">✏️ Editar</button>
+      <button class="btn sm danger" data-action="excluir">🗑 Excluir</button>
+    </div>
+  </article>`;
+}
+
+/* ===================== EVENTOS ===================== */
+const grid = document.getElementById('grid');
+
+grid.addEventListener('input', e => {
+  const t = e.target;
+  if(!t.classList.contains('fatura-input') && !t.classList.contains('gasto-input')) return;
+
+  const id = t.closest('.card').dataset.id;
+  const c  = state.cards.find(x => x.id === id);
+  if(!c) return;
+
+  aplicarMascara(t);
+  const v = parseBRL(t.value);
+
+  const campo = t.classList.contains('fatura-input') ? 'valor' : 'gasto';
+  const outro = campo === 'valor' ? 'gasto' : 'valor';
+  const antes = c[campo];
+  c[campo] = v;
+
+  if(c.auto === campo){
+    c.auto = null;               // alterado à mão: para de preencher sozinho
+  } else if(c.auto === outro || (!c[outro] && !antes)){
+    c[outro] = v;
+    c.auto = outro;
+    const par = t.closest('.card').querySelector(outro === 'valor' ? '.fatura-input' : '.gasto-input');
+    par.value = fmtBRL(v);
+  }
+  if(c.valor > 0 && c.pago) c.pago = false;
+  save();
+  updateCardDisplay(c);
+  renderResumo();
+});
+
+grid.addEventListener('focusout', e => {
+  const t = e.target;
+  if(!t.classList.contains('fatura-input') && !t.classList.contains('gasto-input')) return;
+  t.value = fmtBRL(parseBRL(t.value));
+});
+
+grid.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const cardEl = btn.closest('.card');
+  if(!cardEl) return;
+  const id = cardEl.dataset.id;
+  const action = btn.dataset.action;
+
+  if(action === 'togglePago') togglePago(id);
+  if(action === 'pdf')        gerarPDF(id);
+  if(action === 'editar')     openCardModal(id);
+  if(action === 'excluir')    excluirCard(id);
+  if(action === 'delHist')    delHist(id, Number(btn.dataset.idx));
+});
+
+document.addEventListener('focusin', e => {
+  if(e.target.classList &&
+     (e.target.classList.contains('fatura-input') ||
+      e.target.classList.contains('gasto-input') ||
+      e.target.id === 'fLimite')){
+    setTimeout(() => e.target.select(), 0);
+  }
+});
+
+function updateCardDisplay(c){
+  const el = document.querySelector(`.card[data-id="${c.id}"]`);
+  if(!el) return;
+
+  const fatura = Number(c.valor) || 0;
+  const gasto  = Number(c.gasto) || 0;
+  const disp   = c.limite - gasto;
+  const pct    = c.limite > 0 ? Math.min(100, Math.max(0, (gasto / c.limite) * 100)) : 0;
+  const cor    = pct > 90 ? '#ef4444' : pct > 70 ? '#f59e0b' : corValida(c.cor);
+
+  const bar = el.querySelector('.bar i');
+  if(bar){ bar.style.width = pct + '%'; bar.style.background = cor; }
+
+  const dv = el.querySelector('.disponivel-val');
+  if(dv){ dv.textContent = money(disp); dv.className = 'disponivel-val' + (disp < 0 ? ' neg' : ''); }
+
+  const badge = el.querySelector('.status');
+  if(badge){
+    badge.className = 'status ' + (c.pago ? 'pago' : 'pendente');
+    badge.textContent = 'PG: ' + (c.pago ? '✅' : '❌');
+  }
+  el.classList.toggle('pago', c.pago);
+}
+
+/* ===================== AÇÕES ===================== */
+function togglePago(id){
+  const c = state.cards.find(x => x.id === id);
+  if(!c) return;
+
+  if(c.pago){
+    c.pago = false;
+    c.pagoMes = null;
+  } else {
+    const v = Number(c.valor) || 0;
+    if(v > 0){
+      c.historico = c.historico || [];
+      c.historico.unshift({
+        data: new Date().toLocaleDateString('pt-BR'),
+        total: v
+      });
+    }
+    c.gasto = Math.max(0, Math.round((c.gasto - v) * 100) / 100);
+    c.pagoMes = ciclo(c).mes;
+    c.auto  = null;
+    c.valor = 0;
+    c.pago  = true;
+  }
+  save();
+  render();  // reordena: o pago vai para o final
+  notificar(c.pago ? `${c.banco}: marcado como pago.` : `${c.banco}: marcado como pendente.`, c.pago ? 'ok' : 'info');
+}
+
+async function delHist(cardId, idx){
+  const c = state.cards.find(x => x.id === cardId);
+  if(!c || !c.historico) return;
+  if(!await confirmar('Remover pagamento?', 'O Total Pago vai diminuir.', 'Remover')) return;
+  c.historico.splice(idx, 1);
+  save();
+  render();
+  notificar('Pagamento removido do histórico.');
+}
+
+async function excluirCard(id){
+  const c = state.cards.find(x => x.id === id);
+  if(!c) return;
+  if(!await confirmar('Excluir cartão?', `"${c.banco}" e todo o histórico serão apagados. O Total Pago vai diminuir.`, 'Excluir')) return;
+  state.cards = state.cards.filter(x => x.id !== id);
+  save();
+  render();
+  notificar(`Cartão "${c.banco}" excluído.`);
+}
+
+/* ===================== MODAL CARTÃO ===================== */
+function openCardModal(id = null){
+  editingCardId = id;
+  const m = document.getElementById('overlayCard');
+  const titulo = document.getElementById('cardModalTitle');
+  const sub    = document.getElementById('cardModalSub');
+
+  if(id){
+    titulo.textContent = 'Editar cartão';
+    sub.textContent    = 'Atualize os dados do cartão';
+    const c = state.cards.find(x => x.id === id);
+    fBanco.value  = c.banco;
+    fLimite.value = fmtBRL(c.limite);
+    fCor.value    = corValida(c.cor);
+    fFech.value   = c.fechamento;
+    fVenc.value   = c.vencimento;
+  } else {
+    titulo.textContent = 'Novo cartão';
+    sub.textContent    = 'Cadastre um cartão de crédito';
+    document.getElementById('formCard').reset();
+    fCor.value = '#f97316'; fFech.value = 9; fVenc.value = 15;
+    fLimite.value = '';
+  }
+  m.classList.add('open');
+  setTimeout(() => fBanco.focus(), 60);
+}
+
+fLimite.addEventListener('input', () => aplicarMascara(fLimite));
+fLimite.addEventListener('focusout', () => {
+  fLimite.value = fLimite.value ? fmtBRL(parseBRL(fLimite.value)) : '';
+});
+
+document.getElementById('formCard').addEventListener('submit', e => {
+  e.preventDefault();
+  const dados = {
+    banco: fBanco.value.trim() || 'Cartão',
+    limite: parseBRL(fLimite.value),
+    cor: corValida(fCor.value),
+    fechamento: Math.min(31, Math.max(1, Number(fFech.value) || 1)),
+    vencimento: Math.min(31, Math.max(1, Number(fVenc.value) || 10))
+  };
+
+  if(editingCardId){
+    const c = state.cards.find(x => x.id === editingCardId);
+    Object.assign(c, dados);
+  } else {
+    state.cards.push({ id: uid(), ...dados, valor: 0, gasto: 0, pago: false, historico: [] });
+  }
+  save();
+  render();
+  document.getElementById('overlayCard').classList.remove('open');
+  notificar(editingCardId ? 'Cartão atualizado.' : 'Cartão cadastrado.');
+});
+
+/* ===================== FECHAR MODAIS ===================== */
+document.querySelectorAll('[data-close]').forEach(b =>
+  b.addEventListener('click', () => b.closest('.overlay').classList.remove('open'))
+);
+document.querySelectorAll('.overlay').forEach(o =>
+  o.addEventListener('click', e => { if(e.target === o) o.classList.remove('open'); })
+);
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+});
+
+/* ===================== RELATÓRIO PDF ===================== */
+function gerarPDF(cardId){
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    notificar('A biblioteca de PDF não carregou. Verifique a internet.', 'erro');
+    return;
+  }
+  const cards = cardId ? state.cards.filter(c => c.id === cardId) : ordenarCartoes();
+  if(!cards.length){ notificar('Cadastre um cartão para gerar o relatório.', 'info'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc  = new jsPDF({ unit: 'mm', format: 'a4' });
+  const PW = 210, PH = 297, M = 14, MAXW = PW - M * 2;
+  let y = M;
+
+  const novaPagina = () => { doc.addPage(); y = M; };
+  const precisa = h => { if(y + h > PH - 14) novaPagina(); };
+
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.setTextColor(17, 24, 39);
+  doc.text('Relatório de Faturas', M, y); y += 6.5;
+
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 128, 145);
+  doc.text('Gerado em ' + new Date().toLocaleString('pt-BR'), M, y); y += 4;
+
+  doc.setDrawColor(226, 232, 240); doc.line(M, y, PW - M, y); y += 8;
+
+  /* Resumo */
+  const totLim   = cards.reduce((s, c) => s + c.limite, 0);
+  const totFat   = cards.reduce((s, c) => s + c.valor, 0);
+  const totGas   = cards.reduce((s, c) => s + c.gasto, 0);
+  const disp     = totLim - totGas;
+  const pagas    = cards.filter(c => c.pago).length;
+  const pend     = cards.filter(c => !c.pago && c.valor > 0).length;
+  const totPago  = cards.reduce((s,c) =>
+    s + (c.historico || []).reduce((sh, h) => sh + (Number(h.total) || 0), 0), 0);
+
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(17, 24, 39);
+  doc.text('Resumo geral', M, y); y += 6;
+
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(40, 48, 64);
+  doc.text(`Limite total: ${money(totLim)}     Fatura do mês: ${money(totFat)}     Gasto total: ${money(totGas)}`, M, y);
+  y += 5;
+  doc.text(`Disponível: ${money(disp)}     Total pago: ${money(totPago)}     Pendentes: ${pend}/${cards.length}`, M, y);
+  y += 9;
+
+  cards.forEach(c => {
+    precisa(56);
+
+    const fatura = Number(c.valor) || 0;
+    const gasto  = Number(c.gasto) || 0;
+    const dispC  = c.limite - gasto;
+    const pagoCartao = (c.historico || []).reduce((s,h) => s + (Number(h.total) || 0), 0);
+
+    doc.setFillColor(247, 249, 252);
+    doc.roundedRect(M, y - 4, MAXW, 28, 2, 2, 'F');
+    doc.setDrawColor(230, 236, 245);
+    doc.roundedRect(M, y - 4, MAXW, 28, 2, 2, 'S');
+
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(17, 24, 39);
+    doc.text(String(c.banco).substring(0, 36) + `   Limite: ${money(c.limite)}`, M + 4, y + 2);
+
+    if(c.pago){ doc.setTextColor(22, 163, 74); } else { doc.setTextColor(200, 38, 38); }
+    doc.setFontSize(8.5);
+    doc.text(c.pago ? 'PAGO' : 'PENDENTE', PW - M - 4, y + 2, { align: 'right' });
+
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(100, 112, 132);
+    doc.text(`Fechamento ${ciclo(c).fech}   |   Vencimento ${ciclo(c).venc}`, M + 4, y + 8);
+
+    doc.setFontSize(9); doc.setTextColor(40, 48, 64);
+    doc.text(`Fatura do mês: ${money(fatura)}     Gasto total: ${money(gasto)}     Disponível: ${money(dispC)}`, M + 4, y + 14);
+
+    doc.setFontSize(8.5); doc.setTextColor(110, 120, 140);
+    doc.text(`Total pago neste cartão: ${money(pagoCartao)}   (${(c.historico || []).length} fatura(s))`, M + 4, y + 19.5);
+    y += 34;
+
+    (c.historico || []).forEach(h => {
+      precisa(7);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.8); doc.setTextColor(60, 70, 90);
+      doc.text(`  • Pago em ${h.data}`, M + 6, y);
+      doc.text(money(h.total), PW - M - 6, y, { align: 'right' });
+      y += 4.6;
+    });
+
+    precisa(6);
+    doc.setDrawColor(235, 238, 245); doc.line(M, y, PW - M, y); y += 7;
+  });
+
+  const total = doc.internal.getNumberOfPages();
+  for(let i = 1; i <= total; i++){
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(150, 158, 172);
+    doc.text(`Página ${i} de ${total}`, PW / 2, PH - 7, { align: 'center' });
+  }
+
+  const nome = cardId
+    ? `fatura-${(cards[0].banco || 'cartao').replace(/\s+/g, '-').toLowerCase()}.pdf`
+    : 'relatorio-faturas.pdf';
+  doc.save(nome);
+  notificar('Relatório PDF gerado.');
+}
+
+/* ===================== BACKUP ===================== */
+function salvarBackup(){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type:'application/json' }));
+  a.download = `backup-faturas-${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  notificar('Backup gerado. Confira a pasta de downloads.');
+}
+async function restaurarBackup(input){
+  const arq = input.files[0];
+  input.value = '';
+  if(!arq) return;
+  let dados;
+  try{
+    dados = JSON.parse(await arq.text());
+    if(!Array.isArray(dados.cards) || !dados.cards.every(c => c && typeof c === 'object')) throw 0;
+  }catch(e){ notificar('Arquivo de backup inválido.', 'erro'); return; }
+  if(!await confirmar('Restaurar backup?', `Os dados atuais serão substituídos por ${dados.cards.length} cartão(ões) do arquivo.`, 'Restaurar')) return;
+  dados.cards.forEach(c => { if(!/^[a-z0-9]+$/i.test(c.id)) c.id = uid(); });
+  localStorage.setItem(KEY, JSON.stringify(dados));
+  load(); render();
+  notificar('Backup restaurado.');
+}
+
+/* ===================== INICIALIZAÇÃO ===================== */
+load();
+render();
+state.cards.filter(c => !c.pago && c.valor > 0 && ciclo(c).dv <= 3).forEach(c => {
+  const d = ciclo(c).dv;
+  const quando = d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
+  notificar(`${c.banco}: fatura de ${money(c.valor)} vence ${quando}.`, 'aviso');
+});
+</script>
+</body>
+</html>
