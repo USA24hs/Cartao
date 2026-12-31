@@ -4,7 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>💳 Gerenciador de Faturas</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAACTUlEQVR42u3dwUkDURCA4bfLnoKkBa92IR48W0OIJA1Yhg0sBKwhFdiGV0uIBM+5CoKK7Jt9mXxfAdm4+ztjwiZ2682hwH/1TgECQkAICAGBgBAQAkJAICAEhIAQEAgIASEgBAQCQkAICAEhIBAQAkJACAgEhIAQEAICASEgBISAQEAICAEhIAQEAkJACAgBgYAQEAJCQCAgBESbhlmOuhuXTn0Nj9uP4CN2kf/yUjf5SurVk1LY2Y6YQNJJPIp69RhF7QaknvQNeRlPqwEZP5cwhHr1aMgKI+MKQ0D2ly1mAmGFISAEBAJCQAgIAUGpdE/09c2dM9um+9u9CYQVhoBAQAgIASEgBAQCQkAICAGBgBAQAkJAICAEhIAQEAgIATG/Kh/reX97dWbbNPnXRptACAgBISAEBAJCQAgIAYGAEBACQkAgIKY2NPVsPl+uajzsYnV0pZMHVCmdrw8uIysMAYWPn+CjCAgEhIAQEAKCHw1OwXfP4/5cnurT9sEEwgpDQCAgBISAEBAIiPqaeCNxsToG3Gvx9xvKZn93zgTCBAofQsU90QJypa0wEBBnHdDk3yVLs9fFBEJA5AvIFruE/VV3AmkofT1WGG0HZAjlHj8RE0hDiesppXTrzSHmJ9mNS5czUzrRfwMZRfnqCZ1AplHK39J5AsKrMBAQAkJACAgBgYAQEAJCQCAgBISAEBAICAEhIAQEAkJACAgBISAQEAJCQAgIBISAEBACAgEhIASEgEBACAgBISAQEAJCQAgIAYGAEBACQkDwqxNmNl4FAbgS+AAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAACTUlEQVR42u3dwUkDURCA4bfLnoKkBa92IR48W0OIJA1Yhg0sBKwhFdiGV0uIBM+5CoKK7Jt9mXxfAdm4+ztjwiZ2682hwH/1TgECQkAICAGBgBAQAkJAICAEhIAQEAgIASEgBAQCQkAICAEhIBAQAkJACAgEhIAQEAICASEgBISAQEAICAEhIAQEAkJACAgBgYAQEAJCQCAgBESbhlmOuhuXTn0Nj9uP4CN2kf/yUjf5SurVk1LY2Y6YQNJJPIp69RhF7QaknvQNeRlPqwEZP5cwhHr1aMgKI+MKQ0D2ly1mAmGFISAEBAJCQAgIAUGpdE/09c2dM9um+9u9CYQVhoBAQAgIASEgBAQCQkAICAGBgBAQAkJAICAEhIAQEAgIATG/Kh/reX97dWbbNPnXRptACAgBISAEBAJCQAgIAYGAEBACQkAgIKY2NPVsPl+uajzsYnV0pZMHVCmdrw8uIysMAYWPn+CjCAgEhIAQEAKCHw1OwXfP4/5cnurT9sEEwgpDQCAgBISAEBAIiPqaeCNxsToG3Gvx9xvKZn93zgTCBAofQsU90QJypa0wEBBnHdDk3yVLs9fFBEJA5AvIFruE/VV3AmkofT1WGG0HZAjlHj8RE0hDiesppXTrzSHmJ9mNS5czUzrRfwMZRfnqCZ1AplHK39J5AsKrMBAQAkJACAgBgYAQEAJCQCAgBISAEBAICAEhIAQEAkJACAgBISAQEAJCQAgIBISAEBACAgEhIASEgEBACAgBISAQEAJCQAgIAYGAEBACQkDwqxNmNl4FAbgS+AAAAABJRU5ErkJggg==">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0e14">
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{
@@ -229,16 +233,18 @@
       <small>Fatura do mês + Gasto total (inclui a fatura) · marque como pago e a fatura volta ao limite</small>
     </h1>
     <div class="top-actions">
-      <button class="btn ghost" onclick="openCardModal()">＋ Novo cartão</button>
-      <button class="btn ghost" onclick="salvarBackup()">💾 Backup JSON</button>
-      <button class="btn ghost" onclick="arqBackup.click()">♻️ Restaurar JSON</button>
+      <button class="btn" style="background:#15803d" onclick="openCardModal()">＋ Novo cartão</button>
+      <button class="btn" style="background:#0369a1" onclick="salvarBackup()">💾 Backup JSON</button>
+      <button class="btn" style="background:#b45309" onclick="arqBackup.click()">♻️ Restaurar JSON</button>
       <input type="file" id="arqBackup" accept=".json,application/json,text/plain" hidden onchange="restaurarBackup(this)">
-      <button class="btn" onclick="gerarPDF()">📄 Relatório PDF</button>
+      <button class="btn" style="background:#be185d" onclick="gerarPDF()">📄 Relatório PDF</button>
     </div>
   </header>
 
   <section class="resumo" id="resumo"></section>
+  <div class="res-item" id="melhor" style="margin-bottom:12px"></div>
   <section class="grid" id="grid"></section>
+  <section class="res-item" id="grafico" style="margin-top:20px"></section>
   <footer class="sort-hint" id="sortHint"></footer>
 </div>
 
@@ -306,18 +312,24 @@
 <script>
 /* ===================== NOTIFICAÇÕES ===================== */
 const TIPOS = { ok:['✅','#22c55e'], info:['ℹ️','#6366f1'], aviso:['⏰','#f59e0b'], erro:['⛔','#ef4444'] };
-function notificar(msg, tipo = 'ok'){
+function notificar(msg, tipo = 'ok', acao, rotulo){
   const box = document.getElementById('toasts');
   const t = document.createElement('div');
   t.className = 'toast';
   t.style.setProperty('--t', TIPOS[tipo][1]);
   t.textContent = TIPOS[tipo][0] + '  ' + msg;
+  if(acao){
+    const b = document.createElement('button');
+    b.className = 'btn sm'; b.style.marginLeft = 'auto'; b.textContent = rotulo;
+    b.onclick = () => { t.remove(); acao(); };
+    t.appendChild(b);
+  }
   box.appendChild(t);
   if(box.showPopover && !box.matches(':popover-open')) box.showPopover();
   setTimeout(() => {
     t.remove();
     if(!box.children.length && box.hidePopover && box.matches(':popover-open')) box.hidePopover();
-  }, 4500);
+  }, acao ? 10000 : 4500);
 }
 function confirmar(titulo, texto, botao){
   const d = document.getElementById('confirma');
@@ -405,8 +417,11 @@ function ciclo(c){
     return new Date(a, mm, Math.min(Math.max(1, dia), diasNoMes(a, mm)));
   };
   let m = hoje.getFullYear() * 12 + hoje.getMonth();
-  if(noMes(m, c.vencimento) < hoje) m++;
-  if(c.pagoMes && m <= c.pagoMes) m = c.pagoMes + 1;   // já paga: mostra a próxima
+  if(c.faturaMes && c.valor > 0) m = c.faturaMes;       // em aberto: pode ficar atrasada
+  else {
+    if(noMes(m, c.vencimento) < hoje) m++;
+    if(c.pagoMes && m <= c.pagoMes) m = c.pagoMes + 1;   // já paga: mostra a próxima
+  }
   const venc = noMes(m, c.vencimento);
   let fech = noMes(m, c.fechamento);
   if(fech >= venc) fech = noMes(m - 1, c.fechamento);
@@ -433,6 +448,7 @@ function load(){
         pago: !!c.pago,
         auto: c.auto || null,
         pagoMes: c.pagoMes || (c.pago ? ciclo(c).mes : null),
+        faturaMes: c.faturaMes || (Number(c.valor) > 0 ? ciclo(c).mes : null),
         historico: Array.isArray(c.historico) ? c.historico : []
       }));
     }
@@ -441,7 +457,59 @@ function load(){
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 
 /* ===================== RENDER ===================== */
-function render(){ renderResumo(); renderSortHint(); renderGrid(); }
+function render(){ renderResumo(); renderSortHint(); renderGrid(); renderExtras(); }
+
+function renderExtras(){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const depois = (dia, base) => {
+    let a = base.getFullYear(), m = base.getMonth();
+    const em = () => new Date(a, m, Math.min(dia, diasNoMes(a, m)));
+    let d = em();
+    if(d <= base){ m++; d = em(); }
+    return d;
+  };
+  const todos = state.cards.map(c => ({
+    c, disp: c.limite - c.gasto,
+    atrasada: c.valor > 0 && ciclo(c).dv < 0,
+    prazo: Math.round((depois(c.vencimento, depois(c.fechamento, hoje)) - hoje) / 86400000)
+  }));
+  const opcoes = todos.filter(o => o.disp > 0 && !o.atrasada)
+    .sort((a, b) => b.prazo - a.prazo || b.disp - a.disp);
+  // evitar: atrasado ou sem limite; senão, o de menor prazo
+  let evitar = todos.filter(o => o.atrasada || o.disp <= 0);
+  if(!evitar.length && opcoes.length > 1){
+    const menor = opcoes[opcoes.length - 1].prazo;
+    if(menor < opcoes[0].prazo) evitar = opcoes.filter(o => o.prazo === menor);
+  }
+  const linhas = [];
+  if(opcoes.length){
+    const o = opcoes[0];
+    linhas.push(`<span>✅ Melhor para comprar hoje</span><b class="ok">${esc(o.c.banco)}</b> · ${o.prazo} dias para pagar · ${money(o.disp)} disponível`);
+  }
+  evitar.forEach(o => {
+    const motivo = o.atrasada ? 'fatura atrasada' : o.disp <= 0 ? 'sem limite disponível' : `só ${o.prazo} dias para pagar`;
+    linhas.push(`<span style="margin-top:8px">⛔ Não use hoje</span><b class="bad">${esc(o.c.banco)}</b> · ${motivo}`);
+  });
+  const melhor = document.getElementById('melhor');
+  melhor.hidden = !linhas.length;
+  melhor.innerHTML = linhas.join('');
+
+  const meses = {};
+  state.cards.forEach(c => (c.historico || []).forEach(h => {
+    const [, mm, aa] = String(h.data).split('/');
+    if(aa) meses[aa + '/' + mm] = (meses[aa + '/' + mm] || 0) + (Number(h.total) || 0);
+  }));
+  const chaves = Object.keys(meses).sort().slice(-6);
+  const max = Math.max(...chaves.map(k => meses[k]), 1);
+  const graf = document.getElementById('grafico');
+  graf.hidden = !chaves.length;
+  graf.innerHTML = '<span>Pago por mês</span>' + chaves.map(k => `
+    <div style="display:flex;align-items:center;gap:8px;font-size:.75rem">
+      <span style="margin:0;width:56px">${esc(k.split('/').reverse().join('/'))}</span>
+      <div class="bar" style="flex:1"><i style="width:${meses[k] / max * 100}%;background:#38bdf8"></i></div>
+      <b style="font-size:.75rem">${money(meses[k])}</b>
+    </div>`).join('');
+}
 
 function renderResumo(){
   const totLim   = state.cards.reduce((s,c) => s + c.limite, 0);
@@ -530,7 +598,7 @@ function cardHTML(c){
 
     <div class="dates">
       🔒 ${dFech < 0 ? 'Fechou' : 'Fecha'} <b class="${urgFech}">${cic.fech}</b> <small class="${urgFech}">(${dFech < 0 ? 'há ' + -dFech : dFech}d)</small>
-      · 💰 Vence <b class="${urgVenc}">${cic.venc}</b> <small class="${urgVenc}">(${dVenc}d)</small>
+      · 💰 ${dVenc < 0 ? 'Venceu' : 'Vence'} <b class="${urgVenc}">${cic.venc}</b> <small class="${urgVenc}">(${dVenc < 0 ? 'atrasada há ' + -dVenc : dVenc}d)</small>
     </div>
 
     <div class="bar"><i style="width:${pct}%;background:${cor}"></i></div>
@@ -599,9 +667,12 @@ grid.addEventListener('input', e => {
     par.value = fmtBRL(v);
   }
   if(c.valor > 0 && c.pago) c.pago = false;
+  if(c.valor <= 0) c.faturaMes = null;
+  else if(!c.faturaMes) c.faturaMes = ciclo({ ...c, faturaMes:null }).mes;
   save();
   updateCardDisplay(c);
   renderResumo();
+  renderExtras();
 });
 
 grid.addEventListener('focusout', e => {
@@ -662,6 +733,7 @@ function updateCardDisplay(c){
 function togglePago(id){
   const c = state.cards.find(x => x.id === id);
   if(!c) return;
+  const antes = JSON.stringify(c);
 
   if(c.pago){
     c.pago = false;
@@ -678,12 +750,18 @@ function togglePago(id){
     c.gasto = Math.max(0, Math.round((c.gasto - v) * 100) / 100);
     c.pagoMes = ciclo(c).mes;
     c.auto  = null;
+    c.faturaMes = null;
     c.valor = 0;
     c.pago  = true;
   }
   save();
   render();  // reordena: o pago vai para o final
-  notificar(c.pago ? `${c.banco}: marcado como pago.` : `${c.banco}: marcado como pendente.`, c.pago ? 'ok' : 'info');
+  notificar(c.pago ? `${c.banco}: marcado como pago.` : `${c.banco}: marcado como pendente.`, c.pago ? 'ok' : 'info', () => {
+    const i = state.cards.findIndex(x => x.id === id);
+    if(i < 0) return;
+    state.cards[i] = JSON.parse(antes);
+    save(); render();
+  }, 'Desfazer');
 }
 
 async function delHist(cardId, idx){
@@ -877,6 +955,7 @@ function salvarBackup(){
   a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type:'application/json' }));
   a.download = `backup-faturas-${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.json`;
   a.click();
+  localStorage.setItem(KEY + '_backup', Date.now());
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   notificar('Backup gerado. Confira a pasta de downloads.');
 }
@@ -899,11 +978,14 @@ async function restaurarBackup(input){
 /* ===================== INICIALIZAÇÃO ===================== */
 load();
 render();
+if(state.cards.length && Date.now() - Number(localStorage.getItem(KEY + '_backup') || 0) > 30 * 86400000)
+  notificar('Faz mais de 30 dias sem backup, ou ele nunca foi feito.', 'aviso', salvarBackup, 'Fazer backup');
 state.cards.filter(c => !c.pago && c.valor > 0 && ciclo(c).dv <= 3).forEach(c => {
   const d = ciclo(c).dv;
-  const quando = d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
-  notificar(`${c.banco}: fatura de ${money(c.valor)} vence ${quando}.`, 'aviso');
+  const quando = d < 0 ? `está atrasada (${-d}d)` : d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`;
+  notificar(`${c.banco}: fatura de ${money(c.valor)} ${d < 0 ? '' : 'vence '}${quando}.`, 'aviso');
 });
 </script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
